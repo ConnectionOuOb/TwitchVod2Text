@@ -1,59 +1,59 @@
 # TwitchVod2Text
-### A script package that can transform Twitch VODs to substitles
 
-## Build environment
+Download a Twitch live stream or VOD to a local folder, optionally transcribe it with local Whisper.
 
-### Create conda environment
-```conda create -n whisper python=3.9 -y```
+- [English](README.md)
+- [繁體中文](README.zh-TW.md)
 
+Respect Twitch terms and only download content you are allowed to keep.
 
-### Open conda environment
-```conda activate whisper```
+## Requirements
 
+- `streamlink`
+- `ffmpeg`
+- `whisper` only when using `--subs`
 
-### Download ffmpeg
-```conda install ffmpeg -y```
+Pin example versions in a virtualenv:
 
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-### Download streamlink
-```pip install streamlink```
+`ffmpeg` must be installed separately.
 
+## Usage
 
-### Download whisper
-```pip install -U openai-whisper```
+```bash
+./twitchvod2text.sh --once ./data "https://www.twitch.tv/videos/123456789"
+./twitchvod2text.sh --once --subs ./data "https://www.twitch.tv/videos/123456789"
+./twitchvod2text.sh ./data "https://www.twitch.tv/somechannel"
+```
 
+`--once` captures one item and exits. Without `--once`, the script waits and captures again, which is useful for live channels.
 
+Legacy wrappers remain:
 
-## How to use whisper
-### 中文
-#### Basic usage
-```whisper --language Chinese --model large {INPUT} --initial_prompt "以下是普通話的句子。"```
+- `StramLink2TwitchVod.sh` → download only
+- `TwitchVodSub.sh` → download and subtitles
 
-#### Output to srt
-```whisper --language Chinese --model large {INPUT} --initial_prompt "以下是普通話的句子。" --output_dir {OUTPUT} --output_format srt```
+## Security
 
-#### Example
-```whisper --language Chinese --model large data\input.mp4 --initial_prompt "以下是普通話的句子。" --output_dir data\output --output_format srt```
+- Only `https://` Twitch URLs are accepted
+- Arguments are quoted
+- Filenames are reduced to a conservative character set
+- No Twitch password, OAuth token, or paid API key is stored
+- Whisper runs locally
 
+## Checks
 
-### English
-#### Basic usage
-```whisper --model large {INPUT}```
+```bash
+bash -n twitchvod2text.sh StramLink2TwitchVod.sh TwitchVodSub.sh
+shellcheck twitchvod2text.sh StramLink2TwitchVod.sh TwitchVodSub.sh
+./twitchvod2text.sh --help
+```
 
-#### Output to txt
-```whisper --model large {INPUT} --output_dir {OUTPUT} --output_format txt```
+## License
 
-#### Example
-```whisper --model large data\input.wav --output_dir data\output --output_format txt```
-
-
-
-## How to use ffmpeg
-### Extract wav from mp4 
-```ffmpeg -i {INPUT}.mp4 -vn -ar 16000 -ac 1 -f wav {OUTPUT}.wav```
-
-
-### Split file into multi part
-```ffmpeg -i {INPUT} -f segment -segment_time {SECOND} -c copy {OUTPUT}-%03d```
-
-
+No license file is included. All rights reserved unless a license is added later.
