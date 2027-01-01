@@ -43,6 +43,8 @@ pip install -r requirements.txt
 - 只接受 `https://` 的 Twitch 網址
 - 參數皆有正確引號
 - 檔名會限制在保守字元集合
+- 下載後會把 MPEG-TS 或 fragmented MP4 重新封裝成本機 MP4
+- Whisper 失敗會中止該次擷取，不會被忽略
 - 不儲存 Twitch 密碼、OAuth 權杖或付費 API 金鑰
 - Whisper 在本機執行
 

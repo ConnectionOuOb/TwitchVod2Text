@@ -16,22 +16,24 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: true
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install ShellCheck
-        run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Syntax check
         run: bash -n twitchvod2text.sh StramLink2TwitchVod.sh TwitchVodSub.sh
       - name: ShellCheck
-        run: shellcheck twitchvod2text.sh StramLink2TwitchVod.sh TwitchVodSub.sh
+        run: |
+          command -v shellcheck
+          shellcheck twitchvod2text.sh StramLink2TwitchVod.sh TwitchVodSub.sh
       - name: Help and URL rejection
         run: |
           bash twitchvod2text.sh --help
           if bash twitchvod2text.sh --once ./data "https://example.com/not-twitch"; then
             echo "non-Twitch URL should fail" >&2
+            exit 1
+          fi
+          if bash twitchvod2text.sh --once ./data "https://twitch.tv.example.com/vod"; then
+            echo "lookalike Twitch host should fail" >&2
             exit 1
           fi

@@ -60,8 +60,9 @@ fi
 
 SAVE_DIR=${ARGS[0]}
 STREAM_URL=${ARGS[1]}
+STREAM_URL_LC=$(tr '[:upper:]' '[:lower:]' <<<"$STREAM_URL")
 
-if [[ ! "$STREAM_URL" =~ ^https://([a-z0-9-]+\.)*(twitch\.tv|twitch\.com)/ ]]; then
+if [[ ! "$STREAM_URL_LC" =~ ^https://([a-z0-9-]+\.)*(twitch\.tv|twitch\.com)(/|$) ]]; then
     echo "URL must be an https Twitch address" >&2
     exit 2
 fi
@@ -99,6 +100,7 @@ trap cleanup INT TERM
 
 vod_name=$(basename "$STREAM_URL")
 vod_name=${vod_name%%\?*}
+vod_name=${vod_name%%\#*}
 if [[ -z "$vod_name" || "$vod_name" == "/" ]]; then
     vod_name="twitch"
 fi
@@ -108,44 +110,56 @@ if [[ -z "$vod_name" ]]; then
     vod_name="twitch"
 fi
 
+remux_to_mp4() {
+    local src="$1"
+    local dst="$2"
+    if ffmpeg -nostdin -i "$src" -c copy -y "$dst"; then
+        return 0
+    fi
+    ffmpeg -nostdin -i "$src" -c:v copy -c:a copy -bsf:a aac_adtstoasc -y "$dst"
+}
+
 capture_once() {
-    local now_date vod_ts vod_mp4 vod_wav
+    local now_date vod_media vod_mp4 vod_wav
     now_date=$(date '+%Y-%m-%d_%H-%M-%S')
-    vod_ts="${SAVE_DIR}/${vod_name}.${now_date}.ts"
+    vod_media="${SAVE_DIR}/${vod_name}.${now_date}.media"
     vod_mp4="${SAVE_DIR}/${vod_name}.${now_date}.mp4"
     vod_wav="${SAVE_DIR}/${vod_name}.${now_date}.wav"
 
     echo "Capture start: $now_date"
-    streamlink --twitch-disable-ads --retry-open 3 --hls-live-restart --output "$vod_ts" "$STREAM_URL" best &
+    streamlink --retry-open 3 --hls-live-restart --output "$vod_media" "$STREAM_URL" best &
     CHILD_PID=$!
     if ! wait "$CHILD_PID"; then
         CHILD_PID=""
         echo "streamlink failed" >&2
-        rm -f "$vod_ts"
+        rm -f "$vod_media"
         return 1
     fi
     CHILD_PID=""
 
-    if [[ ! -s "$vod_ts" ]]; then
+    if [[ ! -s "$vod_media" ]]; then
         echo "No media written" >&2
         return 1
     fi
 
-    if ! ffmpeg -nostdin -i "$vod_ts" -c:v copy -c:a copy -bsf:a aac_adtstoasc -y "$vod_mp4"; then
+    if ! remux_to_mp4 "$vod_media" "$vod_mp4"; then
         echo "ffmpeg remux failed" >&2
         return 1
     fi
-    rm -f "$vod_ts"
+    rm -f "$vod_media"
 
     if [[ "$SUBS" -eq 1 ]]; then
         if ! ffmpeg -nostdin -i "$vod_mp4" -vn -ar 16000 -ac 1 -f wav -y "$vod_wav"; then
             echo "ffmpeg audio extract failed" >&2
             return 1
         fi
-        whisper --language Chinese --model large "$vod_wav" \
+        if ! whisper --language Chinese --model large "$vod_wav" \
             --initial_prompt "以下是繁體中文的句子。" \
             --output_dir "$SAVE_DIR" \
-            --output_format srt
+            --output_format srt; then
+            echo "whisper failed" >&2
+            return 1
+        fi
         rm -f "$vod_wav"
     fi
     echo "Wrote $vod_mp4"

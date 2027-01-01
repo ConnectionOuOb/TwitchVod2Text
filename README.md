@@ -43,6 +43,8 @@ Legacy wrappers remain:
 - Only `https://` Twitch URLs are accepted
 - Arguments are quoted
 - Filenames are reduced to a conservative character set
+- Capture remuxes MPEG-TS or fragmented MP4 into a local MP4
+- Whisper failures stop the current capture instead of being ignored
 - No Twitch password, OAuth token, or paid API key is stored
 - Whisper runs locally
 

@@ -2,5 +2,6 @@ data/
 .venv/
 *.ts
 *.mp4
+*.media
 *.wav
 *.srt
